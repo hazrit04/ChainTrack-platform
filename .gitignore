@@ -80,3 +80,12 @@ Thumbs.db
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# AI assistants
+.qwen/
+.cursor/
+.cursorrules
+.claude/
+.claude.json
+.claude.json.backup
+.github/copilot-instructions.md

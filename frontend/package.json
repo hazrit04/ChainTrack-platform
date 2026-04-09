@@ -13,8 +13,7 @@
     "highcharts": "^12.5.0",
     "highcharts-react-official": "^3.2.3",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "react-router-dom": "^7.14.0"
+    "react-dom": "^19.2.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

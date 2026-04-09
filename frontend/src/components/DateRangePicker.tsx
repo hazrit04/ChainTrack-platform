@@ -7,13 +7,17 @@ interface DateRangePickerProps {
 }
 
 const QUICK_RANGES = [
-  { label: '24 Hours', days: 1 },
-  { label: '7 Days', days: 7 },
-  { label: '30 Days', days: 30 },
-  { label: '90 Days', days: 90 },
+  { label: '24H', days: 1 },
+  { label: '7D', days: 7 },
+  { label: '30D', days: 30 },
+  { label: '90D', days: 90 },
 ];
 
 const DateRangePicker: React.FC<DateRangePickerProps> = ({ dateRange, onChange }) => {
+  const activeDays = Math.round(
+    (dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24)
+  );
+
   const handleQuickRange = (days: number) => {
     const to = new Date();
     const from = new Date();
@@ -35,43 +39,58 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({ dateRange, onChange }
 
   return (
     <div className="flex flex-col gap-3">
-      <label className="text-sm font-medium text-gray-700">Date Range</label>
-      
-      {/* Quick range buttons */}
-      <div className="flex gap-2 flex-wrap">
-        {QUICK_RANGES.map(({ label, days }) => (
-          <button
-            key={days}
-            className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-1 px-3 rounded-md transition-colors text-sm"
-            onClick={() => handleQuickRange(days)}
-          >
-            {label}
-          </button>
-        ))}
+      <label className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/30">
+        Time Window
+      </label>
+
+      <div className="flex gap-1.5">
+        {QUICK_RANGES.map(({ label, days }) => {
+          const active = activeDays === days;
+          return (
+            <button
+              key={days}
+              className={`
+                relative px-3.5 py-2 rounded-xl text-xs font-semibold tracking-wide
+                transition-all duration-500 ease-out
+                ${
+                  active
+                    ? 'text-white'
+                    : 'text-white/35 hover:text-white/60'
+                }
+              `}
+              onClick={() => handleQuickRange(days)}
+            >
+              {active && (
+                <div className="absolute inset-0 bg-white/[0.08] rounded-xl" />
+              )}
+              <span className="relative">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Custom date range */}
       <div className="flex gap-3 items-end">
         <div className="flex-1">
-          <label htmlFor="date-from" className="text-xs text-gray-600 mb-1 block">
-            From
-          </label>
           <input
-            id="date-from"
             type="date"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-xl
+                       text-white/60 text-sm
+                       hover:border-white/[0.14]
+                       focus:outline-none focus:ring-1 focus:ring-violet-500/40 focus:border-transparent
+                       transition-all duration-300"
             value={dateRange.from.toISOString().split('T')[0]}
             onChange={handleFromChange}
           />
         </div>
+        <span className="text-white/15 text-sm pb-2 select-none font-light">—</span>
         <div className="flex-1">
-          <label htmlFor="date-to" className="text-xs text-gray-600 mb-1 block">
-            To
-          </label>
           <input
-            id="date-to"
             type="date"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-xl
+                       text-white/60 text-sm
+                       hover:border-white/[0.14]
+                       focus:outline-none focus:ring-1 focus:ring-violet-500/40 focus:border-transparent
+                       transition-all duration-300"
             value={dateRange.to.toISOString().split('T')[0]}
             onChange={handleToChange}
           />

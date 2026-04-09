@@ -13,6 +13,7 @@ import {
   simulateDelay,
   maybeSimulateError,
 } from '../mocks/analytics';
+import { formatCurrency, formatVolume, formatMarketCap } from '../utils/formatting';
 
 const Dashboard: React.FC = () => {
   const [selectedPair, setSelectedPair] = useState<Pair | null>(null);
@@ -31,216 +32,190 @@ const Dashboard: React.FC = () => {
   const [analyticsState, setAnalyticsState] = useState<LoadingState>('idle');
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch metrics when selected pair changes
   useEffect(() => {
-    if (!selectedPair) {
-      setMetrics(null);
-      setMetricsState('idle');
-      return;
-    }
-
+    let cancelled = false;
     const fetchMetrics = async () => {
-      setMetricsState('loading');
-      setError(null);
-
+      if (!selectedPair) { setMetrics(null); setMetricsState('idle'); return; }
+      if (!cancelled) { setMetricsState('loading'); setError(null); }
       try {
         await simulateDelay();
         maybeSimulateError();
         const data = getMockMetrics(selectedPair.coinId, selectedPair.vsCurrency);
-        setMetrics(data);
-        setMetricsState('success');
+        if (!cancelled) { setMetrics(data); setMetricsState('success'); }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch metrics');
-        setMetricsState('error');
+        if (!cancelled) { setError(err instanceof Error ? err.message : 'Failed to fetch metrics'); setMetricsState('error'); }
       }
     };
-
     fetchMetrics();
+    return () => { cancelled = true; };
   }, [selectedPair]);
 
-  // Fetch analytics when selected pair or date range changes
   useEffect(() => {
-    if (!selectedPair) {
-      setAnalytics(null);
-      setAnalyticsState('idle');
-      return;
-    }
-
+    let cancelled = false;
     const fetchAnalytics = async () => {
-      setAnalyticsState('loading');
-      setError(null);
-
+      if (!selectedPair) { setAnalytics(null); setAnalyticsState('idle'); return; }
+      if (!cancelled) { setAnalyticsState('loading'); setError(null); }
       try {
         await simulateDelay(500, 1000);
         maybeSimulateError();
-        const data = getMockAnalytics(
-          selectedPair.coinId,
-          selectedPair.vsCurrency,
-          dateRange.from,
-          dateRange.to
-        );
-
-        if (data.prices.length === 0) {
-          setAnalyticsState('empty');
-        } else {
-          setAnalytics(data);
-          setAnalyticsState('success');
+        const data = getMockAnalytics(selectedPair.coinId, selectedPair.vsCurrency, dateRange.from, dateRange.to);
+        if (!cancelled) {
+          if (data.prices.length === 0) { setAnalyticsState('empty'); }
+          else { setAnalytics(data); setAnalyticsState('success'); }
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch analytics');
-        setAnalyticsState('error');
+        if (!cancelled) { setError(err instanceof Error ? err.message : 'Failed to fetch analytics'); setAnalyticsState('error'); }
       }
     };
-
     fetchAnalytics();
+    return () => { cancelled = true; };
   }, [selectedPair, dateRange]);
 
-  const formatCurrency = (value: number): string => {
-    if (value >= 1000) {
-      return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    } else if (value >= 1) {
-      return `$${value.toFixed(2)}`;
-    } else {
-      return `$${value.toFixed(6)}`;
-    }
-  };
-
-  const formatVolume = (value: number): string => {
-    if (value >= 1e9) {
-      return `$${(value / 1e9).toFixed(2)}B`;
-    } else if (value >= 1e6) {
-      return `$${(value / 1e6).toFixed(2)}M`;
-    } else if (value >= 1e3) {
-      return `$${(value / 1e3).toFixed(2)}K`;
-    } else {
-      return `$${value.toFixed(2)}`;
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-xl">₿</span>
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">ChainTrack</h1>
-              <p className="text-sm text-gray-600">Calm crypto analytics</p>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="relative min-h-screen">
+      {/* Layered background */}
+      <div className="bg-layers" />
+      <div className="bg-layers noise" />
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Controls */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <PairSelector selectedPair={selectedPair} onSelect={setSelectedPair} />
-            <DateRangePicker dateRange={dateRange} onChange={setDateRange} />
-          </div>
-        </div>
-
-        {/* No pair selected state */}
-        {!selectedPair && (
-          <div className="bg-white rounded-lg shadow-md p-6 text-center py-16">
-            <div className="max-w-md mx-auto">
-              <div className="text-6xl mb-4">📈</div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                Welcome to ChainTrack
-              </h2>
-              <p className="text-gray-600">
-                Select a trading pair above to view price and volume analytics
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Dashboard with selected pair */}
-        {selectedPair && (
-          <>
-            {/* Metrics Cards */}
-            {metricsState === 'success' && metrics && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <MetricsCard
-                  title="Current Price"
-                  value={formatCurrency(metrics.currentPrice)}
-                  change={metrics.priceChangePercentage24h}
-                  icon="💰"
-                />
-                <MetricsCard
-                  title="24h High"
-                  value={formatCurrency(metrics.high24h)}
-                  icon="📈"
-                />
-                <MetricsCard
-                  title="24h Low"
-                  value={formatCurrency(metrics.low24h)}
-                  icon="📉"
-                />
-                <MetricsCard
-                  title="24h Volume"
-                  value={formatVolume(metrics.volume24h)}
-                  icon="📊"
-                />
+      {/* Content */}
+      <div className="relative z-10">
+        {/* Header */}
+        <header className="border-b border-white/[0.06]">
+          <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              {/* Logo mark */}
+              <div className="relative">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center">
+                  <span className="text-white font-bold text-xs tracking-tight">CT</span>
+                </div>
+                <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-violet-500/20 to-pink-500/20 blur-sm -z-10" />
               </div>
-            )}
+              <div>
+                <h1 className="text-base font-semibold tracking-tight">
+                  Chain<span className="text-gradient">Track</span>
+                </h1>
+              </div>
+            </div>
 
-            {/* Metrics loading state */}
-            {metricsState === 'loading' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="bg-white rounded-lg shadow-md p-6 animate-pulse">
-                    <div className="h-4 bg-gray-200 rounded w-1/2 mb-3"></div>
-                    <div className="h-8 bg-gray-200 rounded w-3/4 mb-2"></div>
-                    <div className="h-3 bg-gray-200 rounded w-1/3"></div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.06]">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-[11px] font-medium text-white/40 tracking-wide">LIVE · MOCK</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main */}
+        <main className="max-w-7xl mx-auto px-6 py-10 space-y-8">
+          {/* Hero section when no pair selected */}
+          {!selectedPair && (
+            <div className="py-32 text-center entrance">
+              <div className="max-w-lg mx-auto">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.06] mb-6">
+                  <svg className="w-7 h-7 text-white/15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                  </svg>
+                </div>
+                <h2 className="text-3xl font-semibold tracking-tight mb-2">
+                  Select a <span className="text-gradient">pair</span> to begin
+                </h2>
+                <p className="text-white/25 text-sm leading-relaxed max-w-sm mx-auto">
+                  Choose a trading pair above to explore price action and volume with clarity.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Dashboard */}
+          {selectedPair && (
+            <>
+              {/* Controls */}
+              <div className="premium-card p-6 entrance">
+                <div className="flex flex-col lg:flex-row gap-6">
+                  <div className="flex-1">
+                    <PairSelector selectedPair={selectedPair} onSelect={setSelectedPair} />
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* Metrics error state */}
-            {metricsState === 'error' && (
-              <div className="bg-white rounded-lg shadow-md p-6 bg-red-50 mb-8">
-                <div className="text-center">
-                  <p className="text-red-600 font-medium">⚠️ Failed to load metrics</p>
-                  <p className="text-gray-600 text-sm mt-2">{error}</p>
+                  <div className="divider hidden lg:block" />
+                  <div className="flex-1">
+                    <DateRangePicker dateRange={dateRange} onChange={setDateRange} />
+                  </div>
                 </div>
               </div>
-            )}
 
-            {/* Charts */}
-            <div className="space-y-6">
-              <PriceChart
-                timestamps={analytics?.timestamps || []}
-                prices={analytics?.prices || []}
-                isLoading={analyticsState === 'loading'}
-                isEmpty={analyticsState === 'empty'}
-                error={analyticsState === 'error' ? error : null}
-              />
-              <VolumeChart
-                timestamps={analytics?.timestamps || []}
-                volumes={analytics?.volumes || []}
-                isLoading={analyticsState === 'loading'}
-                isEmpty={analyticsState === 'empty'}
-                error={analyticsState === 'error' ? error : null}
-              />
-            </div>
-          </>
-        )}
-      </main>
+              {/* Metrics */}
+              {metricsState === 'success' && metrics && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 entrance">
+                  <MetricsCard
+                    label="Price"
+                    value={formatCurrency(metrics.currentPrice)}
+                    change={metrics.priceChangePercentage24h}
+                    hero
+                  />
+                  <MetricsCard label="24h High" value={formatCurrency(metrics.high24h)} />
+                  <MetricsCard label="24h Low" value={formatCurrency(metrics.low24h)} />
+                  <MetricsCard label="24h Volume" value={formatVolume(metrics.volume24h)} />
+                  <MetricsCard label="Market Cap" value={formatMarketCap(metrics.marketCap)} />
+                </div>
+              )}
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <p className="text-center text-sm text-gray-600">
-            ChainTrack — Built with calm clarity • Mock data mode (Iteration 1)
-          </p>
-        </div>
-      </footer>
+              {/* Loading skeleton */}
+              {metricsState === 'loading' && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="premium-card p-5">
+                      <div className="h-3 shimmer rounded w-1/2 mb-3" />
+                      <div className="h-7 shimmer rounded w-3/4 mb-2" />
+                      <div className="h-3 shimmer rounded w-1/3" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Error */}
+              {metricsState === 'error' && (
+                <div className="premium-card p-5">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center">
+                      <span className="text-red-400 text-sm">!</span>
+                    </div>
+                    <div>
+                      <p className="text-red-400/80 text-sm font-medium">Failed to load metrics</p>
+                      <p className="text-white/20 text-xs mt-0.5">{error}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Charts */}
+              <div className="space-y-4">
+                <PriceChart
+                  timestamps={analytics?.timestamps || []}
+                  prices={analytics?.prices || []}
+                  isLoading={analyticsState === 'loading'}
+                  isEmpty={analyticsState === 'empty'}
+                  error={analyticsState === 'error' ? error : null}
+                />
+                <VolumeChart
+                  timestamps={analytics?.timestamps || []}
+                  volumes={analytics?.volumes || []}
+                  isLoading={analyticsState === 'loading'}
+                  isEmpty={analyticsState === 'empty'}
+                  error={analyticsState === 'error' ? error : null}
+                />
+              </div>
+            </>
+          )}
+        </main>
+
+        {/* Footer */}
+        <footer className="border-t border-white/[0.04] mt-8">
+          <div className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
+            <p className="text-[11px] text-white/15 tracking-wider uppercase">ChainTrack · Iteration 1</p>
+            <p className="text-[11px] text-white/15 tracking-wider uppercase">Mock Data</p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 };

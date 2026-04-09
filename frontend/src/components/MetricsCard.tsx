@@ -1,34 +1,35 @@
 import React from 'react';
 
 interface MetricsCardProps {
-  title: string;
+  label: string;
   value: string;
   change?: number;
-  icon?: string;
+  hero?: boolean;
 }
 
-const MetricsCard: React.FC<MetricsCardProps> = ({ title, value, change, icon }) => {
+const MetricsCard: React.FC<MetricsCardProps> = ({ label, value, change, hero }) => {
   const isPositive = change !== undefined && change >= 0;
-  const isNegative = change !== undefined && change < 0;
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <p className="text-sm text-gray-600 mb-1">{title}</p>
-          <p className="text-2xl font-bold text-gray-900">{value}</p>
-          {change !== undefined && (
-            <p
-              className={`text-sm mt-2 ${
-                isPositive ? 'text-green-600' : isNegative ? 'text-red-600' : 'text-gray-600'
-              }`}
-            >
-              {isPositive ? '↑' : '↓'} {Math.abs(change).toFixed(2)}%
-            </p>
-          )}
+    <div className="premium-card p-5 accent-line">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/25 mb-2">
+        {label}
+      </p>
+      <p className={`font-semibold tracking-tight tabular ${hero ? 'text-3xl text-gradient' : 'text-xl text-white/85'}`}>
+        {value}
+      </p>
+      {change !== undefined && (
+        <div className="flex items-center gap-1.5 mt-2">
+          <div className={`w-1.5 h-1.5 rounded-full ${isPositive ? 'bg-emerald-400' : 'bg-red-400'}`} />
+          <span
+            className={`text-sm font-medium tabular ${
+              isPositive ? 'text-emerald-400/80' : 'text-red-400/80'
+            }`}
+          >
+            {isPositive ? '+' : ''}{change.toFixed(2)}%
+          </span>
         </div>
-        {icon && <span className="text-3xl opacity-20">{icon}</span>}
-      </div>
+      )}
     </div>
   );
 };
